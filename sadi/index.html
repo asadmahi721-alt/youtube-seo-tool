@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TubePilot AI — AI-Powered YouTube SEO Generator</title>
+  <meta name="description"
+    content="Generate high-CTR YouTube titles, SEO descriptions, tags, and hashtags instantly with AI-powered optimization." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+
+  <!-- Config (API Key) -->
+  <script src="config.js"></script>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* ================================================================
+   RESET & CUSTOM PROPERTIES
+   ================================================================ */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      /* Primary palette */
+      --primary-h: 252;
+      --primary: hsl(var(--primary-h), 70%, 63%);
+      --primary-light: hsl(var(--primary-h), 90%, 78%);
+      --primary-dark: hsl(var(--primary-h), 60%, 30%);
+      --primary-glow: hsla(var(--primary-h), 80%, 65%, 0.5);
+
+      /* Accent */
+      --accent-h: 174;
+      --accent: hsl(var(--accent-h), 100%, 40%);
+      --accent-light: hsl(var(--accent-h), 80%, 80%);
+      --accent-glow: hsla(var(--accent-h), 100%, 45%, 0.45);
+
+      /* Surfaces */
+      --bg-void: #050711;
+      --bg-deep: #0a0d1a;
+      --surface: rgba(255, 255, 255, 0.035);
+      --surface-hover: rgba(255, 255, 255, 0.065);
+      --surface-border: rgba(255, 255, 255, 0.08);
+      --surface-glow-border: rgba(255, 255, 255, 0.14);
+
+      /* Text */
+      --text-1: #f1f2f8;
+      --text-2: #9ea4b8;
+      --text-3: #5d6380;
+
+      /* Glass */
+      --glass-blur: blur(28px) saturate(1.5);
+      --glass-shadow: 0 8px 40px rgba(0, 0, 0, 0.45);
+
+      /* Radii */
+      --r-lg: 20px;
+      --r-md: 14px;
+      --r-sm: 10px;
+      --r-pill: 50px;
+
+      /* Timing */
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --t-fast: 0.2s;
+      --t-med: 0.35s;
+      --t-slow: 0.6s;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-void);
+      color: var(--text-1);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: hsla(var(--primary-h), 70%, 63%, 0.35);
+      color: #fff;
+    }
+
+    /* ================================================================
+   THREE.JS CANVAS
+   ================================================================ */
+    #three-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ================================================================
+   AMBIENT GRADIENT BLOBS (Behind content, adds color depth)
+   ================================================================ */
+    .ambient-glow {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.3;
+    }
+
+    .ambient-glow.purple {
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, hsla(var(--primary-h), 80%, 50%, 0.35), transparent 70%);
+      top: -100px;
+      left: -150px;
+      animation: ambientFloat1 18s ease-in-out infinite alternate;
+    }
+
+    .ambient-glow.teal {
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, hsla(var(--accent-h), 90%, 45%, 0.25), transparent 70%);
+      bottom: -80px;
+      right: -120px;
+      animation: ambientFloat2 22s ease-in-out infinite alternate;
+    }
+
+    .ambient-glow.center {
+      width: 700px;
+      height: 400px;
+      background: radial-gradient(circle, hsla(270, 70%, 40%, 0.15), transparent 70%);
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation: ambientFloat3 25s ease-in-out infinite alternate;
+    }
+
+    @keyframes ambientFloat1 {
+      from {
+        transform: translate(0, 0) scale(1);
+      }
+
+      to {
+        transform: translate(80px, 60px) scale(1.15);
+      }
+    }
+
+    @keyframes ambientFloat2 {
+      from {
+        transform: translate(0, 0) scale(1);
+      }
+
+      to {
+        transform: translate(-60px, -50px) scale(1.2);
+      }
+    }
+
+    @keyframes ambientFloat3 {
+      from {
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      to {
+        transform: translate(-45%, -55%) scale(1.1);
+      }
+    }
+
+    /* ================================================================
+   LAYOUT
+   ================================================================ */
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ================================================================
+   NAVBAR
+   ================================================================ */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      background: rgba(5, 7, 17, 0.65);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 14px 0;
+    }
+
+    .navbar .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+    }
+
+    .logo-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: 0 0 28px var(--primary-glow);
+      transition: transform var(--t-med) var(--spring);
+    }
+
+    .logo:hover .logo-mark {
+      transform: rotate(-8deg) scale(1.08);
+    }
+
+    .logo-name {
+      font-size: 20px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--text-1), var(--primary-light));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-tag {
+      padding: 5px 14px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      background: linear-gradient(135deg, hsla(var(--primary-h), 60%, 50%, 0.12), hsla(var(--accent-h), 60%, 50%, 0.12));
+      border: 1px solid hsla(var(--primary-h), 60%, 60%, 0.2);
+      color: var(--accent-light);
+    }
+
+    /* ================================================================
+   HERO
+   ================================================================ */
+    .hero {
+      text-align: center;
+      padding: 90px 0 50px;
+      position: relative;
+    }
+
+    .hero-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 20px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: hsla(var(--primary-h), 60%, 50%, 0.1);
+      border: 1px solid hsla(var(--primary-h), 60%, 60%, 0.2);
+      color: var(--primary-light);
+      margin-bottom: 30px;
+      animation: fadeDown 0.6s var(--ease) both;
+    }
+
+    .hero-label .pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 var(--accent-glow);
+      }
+
+      50% {
+        opacity: 0.6;
+        box-shadow: 0 0 0 6px transparent;
+      }
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 5.5vw, 3.8rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 22px;
+      letter-spacing: -0.03em;
+      animation: fadeDown 0.65s var(--ease) 0.08s both;
+    }
+
+    .hero h1 .highlight {
+      background: linear-gradient(135deg, var(--primary-light) 0%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      position: relative;
+    }
+
+    .hero-sub {
+      font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+      color: var(--text-2);
+      max-width: 600px;
+      margin: 0 auto;
+      animation: fadeDown 0.65s var(--ease) 0.16s both;
+    }
+
+    /* Stat pills */
+    .hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 36px;
+      animation: fadeDown 0.65s var(--ease) 0.28s both;
+    }
+
+    .hero-stats .stat {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 20px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      color: var(--text-2);
+      transition: border-color var(--t-med) var(--ease), color var(--t-med) var(--ease), transform var(--t-med) var(--spring);
+    }
+
+    .hero-stats .stat:hover {
+      border-color: hsla(var(--primary-h), 60%, 60%, 0.3);
+      color: var(--text-1);
+      transform: translateY(-2px);
+    }
+
+    /* ================================================================
+   GLASS CARD — Main Form Wrapper
+   ================================================================ */
+    .glass-card {
+      position: relative;
+      background: var(--surface);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--r-lg);
+      box-shadow: var(--glass-shadow);
+      overflow: hidden;
+      transition: box-shadow var(--t-med) var(--ease);
+    }
+
+    .glass-card:hover {
+      box-shadow: 0 16px 60px rgba(0, 0, 0, 0.35), 0 0 60px hsla(var(--primary-h), 60%, 55%, 0.06);
+    }
+
+    /* Animated border gradient overlay */
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg,
+          hsla(var(--primary-h), 70%, 60%, 0.25),
+          transparent 40%,
+          transparent 60%,
+          hsla(var(--accent-h), 80%, 50%, 0.2));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0.6;
+      transition: opacity var(--t-med) var(--ease);
+    }
+
+    .glass-card:hover::before {
+      opacity: 1;
+    }
+
+    /* ================================================================
+   FORM
+   ================================================================ */
+    .form-wrap {
+      padding: 44px 44px 48px;
+      animation: fadeUp 0.7s var(--ease) 0.1s both;
+    }
+
+    .form-header h2 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .form-header p {
+      font-size: 14px;
+      color: var(--text-2);
+      margin-bottom: 36px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .field.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-2);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 15px 18px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--surface-border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-1);
+      font-size: 14.5px;
+      font-family: inherit;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+    }
+
+    .field select {
+      background-color: #000;
+      color: #fff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      padding-right: 42px;
+      cursor: pointer;
+    }
+
+    .field select option {
+      background: #000;
+      color: #fff;
+    }
+
+    .field input::placeholder {
+      color: var(--text-3);
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px hsla(var(--primary-h), 70%, 63%, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* ================================================================
+   GENERATE BUTTON
+   ================================================================ */
+    .btn-generate {
+      grid-column: 1 / -1;
+      margin-top: 10px;
+      padding: 17px 36px;
+      border: none;
+      border-radius: var(--r-md);
+      background: linear-gradient(135deg, var(--primary), hsl(270, 70%, 58%));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--t-med) var(--spring), box-shadow var(--t-med) var(--ease);
+    }
+
+    /* Shimmer sweep */
+    .btn-generate::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.18) 50%, transparent 65%);
+      transform: translateX(-120%);
+      transition: transform 0.7s var(--ease);
+    }
+
+    .btn-generate:hover:not(:disabled)::after {
+      transform: translateX(120%);
+    }
+
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 40px var(--primary-glow);
+    }
+
+    .btn-generate:active:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .btn-generate:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Spinner */
+    .spin {
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: rotate 0.6s linear infinite;
+      display: none;
+    }
+
+    .btn-generate.is-loading .spin {
+      display: block;
+    }
+
+    .btn-generate.is-loading .btn-label {
+      display: none;
+    }
+
+    @keyframes rotate {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ================================================================
+   SKELETON LOADER
+   ================================================================ */
+    .skel-wrap {
+      display: none;
+      margin-top: 44px;
+      animation: fadeUp 0.35s var(--ease);
+    }
+
+    .skel-wrap.show {
+      display: block;
+    }
+
+    .skel-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--r-lg);
+      padding: 30px;
+      margin-bottom: 18px;
+    }
+
+    .skel-line {
+      height: 13px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.03) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+      margin-bottom: 12px;
+    }
+
+    .skel-line:last-child {
+      margin-bottom: 0;
+    }
+
+    .skel-line.sm {
+      width: 28%;
+      height: 10px;
+      margin-bottom: 16px;
+    }
+
+    .skel-line.lg {
+      width: 90%;
+    }
+
+    .skel-line.md {
+      width: 65%;
+    }
+
+    .skel-line.half {
+      width: 45%;
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 200% 0;
+      }
+
+      100% {
+        background-position: -200% 0;
+      }
+    }
+
+    /* ================================================================
+   ERROR BANNER
+   ================================================================ */
+    .error-banner {
+      display: none;
+      margin-top: 28px;
+      padding: 18px 24px;
+      border-radius: var(--r-md);
+      background: rgba(231, 76, 60, 0.07);
+      border: 1px solid rgba(231, 76, 60, 0.22);
+      color: #ef5350;
+      font-size: 14px;
+      align-items: center;
+      gap: 10px;
+      animation: fadeUp 0.3s var(--ease);
+    }
+
+    .error-banner.show {
+      display: flex;
+    }
+
+    /* ================================================================
+   RESULTS SECTION
+   ================================================================ */
+    .results {
+      display: none;
+      margin-top: 44px;
+      animation: fadeUp 0.5s var(--ease);
+    }
+
+    .results.show {
+      display: block;
+    }
+
+    .results-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: -0.01em;
+    }
+
+    .results-title .check {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, hsla(var(--accent-h), 80%, 45%, 0.2), hsla(var(--accent-h), 60%, 60%, 0.08));
+      border: 1px solid hsla(var(--accent-h), 60%, 50%, 0.3);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    /* Result block */
+    .res-block {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--r-lg);
+      padding: 28px 30px;
+      margin-bottom: 18px;
+      transition: transform var(--t-med) var(--spring), box-shadow var(--t-med) var(--ease), border-color var(--t-med) var(--ease);
+    }
+
+    .res-block:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.25);
+      border-color: hsla(var(--primary-h), 60%, 60%, 0.2);
+    }
+
+    .res-block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .res-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--primary-light);
+    }
+
+    .res-label .ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: hsla(var(--primary-h), 60%, 55%, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    /* Copy button */
+    .btn-copy {
+      padding: 7px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--surface-border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all var(--t-fast) var(--ease);
+    }
+
+    .btn-copy:hover {
+      background: hsla(var(--primary-h), 60%, 55%, 0.12);
+      border-color: var(--primary);
+      color: var(--primary-light);
+    }
+
+    .btn-copy.copied {
+      background: hsla(var(--accent-h), 70%, 45%, 0.12);
+      border-color: var(--accent);
+      color: var(--accent-light);
+    }
+
+    .res-body {
+      font-size: 15px;
+      line-height: 1.85;
+      color: var(--text-1);
+      white-space: pre-wrap;
+    }
+
+    /* Tag pills */
+    .pill-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      padding: 5px 16px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 500;
+      transition: all var(--t-fast) var(--ease);
+      cursor: default;
+    }
+
+    .pill.tag {
+      background: hsla(var(--primary-h), 55%, 55%, 0.1);
+      border: 1px solid hsla(var(--primary-h), 50%, 60%, 0.18);
+      color: var(--primary-light);
+    }
+
+    .pill.tag:hover {
+      background: hsla(var(--primary-h), 55%, 55%, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .pill.hash {
+      background: hsla(var(--accent-h), 60%, 45%, 0.1);
+      border: 1px solid hsla(var(--accent-h), 50%, 50%, 0.18);
+      color: var(--accent-light);
+    }
+
+    .pill.hash:hover {
+      background: hsla(var(--accent-h), 60%, 45%, 0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Thumbnail text pills — warm amber accent */
+    .pill.thumb {
+      background: hsla(40, 80%, 55%, 0.1);
+      border: 1px solid hsla(40, 70%, 55%, 0.22);
+      color: hsl(40, 90%, 72%);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.3px;
+      padding: 8px 20px;
+    }
+
+    .pill.thumb:hover {
+      background: hsla(40, 80%, 55%, 0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Keyword list — blue accent override */
+    .keyword-list li::before {
+      color: hsl(200, 90%, 65%) !important;
+    }
+
+    .keyword-list li:hover {
+      border-color: hsla(200, 70%, 55%, 0.25);
+      background: hsla(200, 70%, 55%, 0.05);
+    }
+
+    /* Alt titles list */
+    .alt-list {
+      list-style: none;
+      counter-reset: alt;
+    }
+
+    .alt-list li {
+      counter-increment: alt;
+      padding: 14px 18px;
+      border-radius: var(--r-sm);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--surface-border);
+      margin-bottom: 10px;
+      font-size: 14.5px;
+      transition: all var(--t-fast) var(--ease);
+    }
+
+    .alt-list li::before {
+      content: counter(alt) ".";
+      font-weight: 700;
+      color: var(--primary-light);
+      margin-right: 12px;
+    }
+
+    .alt-list li:hover {
+      background: rgba(255, 255, 255, 0.04);
+      transform: translateX(5px);
+    }
+
+    /* ================================================================
+   FOOTER
+   ================================================================ */
+    .footer {
+      text-align: center;
+      padding: 36px 0 28px;
+      border-top: 1px solid var(--surface-border);
+      margin-top: 80px;
+      font-size: 13px;
+      color: var(--text-3);
+    }
+
+    .footer a {
+      color: var(--primary-light);
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* ================================================================
+   TOAST
+   ================================================================ */
+    .toast-area {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast-msg {
+      padding: 14px 24px;
+      border-radius: var(--r-sm);
+      background: rgba(10, 13, 26, 0.94);
+      border: 1px solid var(--surface-glow-border);
+      backdrop-filter: blur(14px);
+      color: var(--text-1);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 36px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn 0.3s var(--ease);
+    }
+
+    .toast-msg.ok {
+      border-left: 3px solid var(--accent);
+    }
+
+    .toast-msg.err {
+      border-left: 3px solid #ef5350;
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes toastOut {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      to {
+        opacity: 0;
+        transform: translateY(16px) scale(0.96);
+      }
+    }
+
+    /* ================================================================
+   GLOBAL KEYFRAMES
+   ================================================================ */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(28px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-18px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ================================================================
+   RESPONSIVE
+   ================================================================ */
+    @media (max-width: 700px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-wrap {
+        padding: 28px 22px 32px;
+      }
+
+      .hero {
+        padding: 56px 0 32px;
+      }
+
+      .res-block {
+        padding: 22px 20px;
+      }
+
+      .hero-stats .stat {
+        font-size: 11px;
+        padding: 7px 14px;
+      }
+
+      .navbar .container {
+        gap: 8px;
+      }
+
+      .nav-tag {
+        display: none;
+      }
+    }
+
+    /* ================================================================
+       SUBSCRIPTION & USAGE UI STYLES
+       ================================================================ */
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      color: var(--text-2);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 14px;
+      transition: color 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-1);
+    }
+
+    .usage-widget {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--surface-glow-border);
+    }
+
+    .plan-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: rgba(var(--primary-h), 80%, 50%, 0.2);
+      color: hsl(var(--primary-h), 90%, 75%);
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+
+    .usage-bar-bg {
+      width: 60px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .usage-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.4s ease;
+    }
+
+    .usage-text {
+      font-size: 12px;
+      color: var(--text-2);
+      font-weight: 500;
+    }
+
+    .btn-upgrade {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      padding: 6px 16px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      box-shadow: var(--btn-shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-upgrade:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px hsla(var(--primary-h), 80%, 50%, 0.4);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-content {
+      background: var(--surface);
+      border: 1px solid var(--surface-glow-border);
+      padding: 40px;
+      border-radius: 24px;
+      text-align: center;
+      max-width: 400px;
+      width: 90%;
+      transform: translateY(20px) scale(0.95);
+      transition: transform 0.3s;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+
+    .modal-overlay.active .modal-content {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text-1);
+    }
+
+    .modal-desc {
+      font-size: 15px;
+      color: var(--text-2);
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+
+    /* Pricing Section */
+    .pricing-section {
+      padding: 80px 0;
+      text-align: center;
+    }
+
+    .pricing-header h2 {
+      font-size: 36px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .pricing-header p {
+      font-size: 16px;
+      color: var(--text-2);
+      max-width: 500px;
+      margin: 0 auto 50px;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+      text-align: left;
+    }
+
+    .pricing-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 24px;
+      padding: 40px 30px;
+      transition: transform 0.3s, border-color 0.3s;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pricing-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .pricing-card.popular {
+      border-color: var(--primary);
+      box-shadow: 0 0 30px hsla(var(--primary-h), 80%, 50%, 0.15);
+      background: linear-gradient(180deg, rgba(82, 37, 250, 0.05) 0%, var(--surface) 100%);
+    }
+
+    .popular-badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 6px 40px;
+      transform: rotate(45deg) translate(25%, -80%);
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .pricing-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 12px;
+    }
+
+    .pricing-price {
+      font-size: 42px;
+      font-weight: 800;
+      color: var(--text-1);
+      margin-bottom: 8px;
+    }
+
+    .pricing-price span {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+
+    .pricing-limit {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .pricing-features {
+      list-style: none;
+      margin-bottom: 32px;
+      padding: 0;
+      flex-grow: 1;
+    }
+
+    .pricing-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text-2);
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .pricing-features li::before {
+      content: '✓';
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    .btn-plan {
+      width: 100%;
+      border: 1px solid var(--surface-glow-border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-1);
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: auto;
+    }
+
+    .btn-plan:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-plan:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .pricing-card.popular .btn-plan {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+    }
+
+    .pricing-card.popular .btn-plan:hover {
+      box-shadow: 0 0 20px hsla(var(--primary-h), 80%, 50%, 0.4);
+    }
+
+    @media (max-width: 1024px) {
+      .pricing-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .usage-widget {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ========== AMBIENT GLOW BLOBS ========== -->
+  <div class="ambient-glow purple"></div>
+  <div class="ambient-glow teal"></div>
+  <div class="ambient-glow center"></div>
+
+  <!-- ========== THREE.JS 3D CANVAS ========== -->
+  <canvas id="three-bg"></canvas>
+
+  <!-- ========== APP ========== -->
+  <div class="app">
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+      <div class="container" style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+        <a href="#" class="logo">
+          <div class="logo-mark">▶</div>
+          <span class="logo-name">TubePilot AI</span>
+        </a>
+        <div class="nav-links" style="display: none;">
+          <a href="#pricing">Pricing</a>
+          <div id="usage-widget" class="usage-widget">
+            <span class="plan-badge" id="widget-plan">Free</span>
+            <div class="usage-bar-bg">
+              <div class="usage-bar-fill" id="widget-fill" style="width: 0%;"></div>
+            </div>
+            <span class="usage-text" id="widget-text">0/5 Used</span>
+            <button class="btn-upgrade"
+              onclick="document.getElementById('pricing').scrollIntoView({behavior: 'smooth'})">Upgrade</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="container">
+
+        <h1>Generate Viral YouTube SEO <br> <span class="highlight">in Seconds</span></h1>
+        <p class="hero-sub">Rank Higher • Get More Clicks • Grow Faster</p>
+        <div class="hero-stats">
+          <span class="stat">🎯 High CTR Titles</span>
+          <span class="stat">📝 SEO Descriptions</span>
+          <span class="stat">🏷️ Smart Tags</span>
+          <span class="stat">#️⃣ Trending Hashtags</span>
+          <span class="stat">🔍 Keyword Ideas</span>
+          <span class="stat">🖼️ Thumbnail Text</span>
+          <span class="stat">⚡ Instant Results</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="container" style="padding-bottom:60px;">
+
+      <div class="glass-card">
+        <div class="form-wrap">
+
+          <div class="form-header">
+            <h2>🎬 Generate SEO Content</h2>
+            <p>Fill in your video details and let AI craft the perfect SEO package.</p>
+          </div>
+
+          <form id="seo-form" class="grid" autocomplete="off">
+
+            <!-- Topic -->
+            <div class="field span-2">
+              <label>📌 Video Topic</label>
+              <input type="text" id="inp-topic" placeholder="e.g. Top 10 JavaScript Tips for 2026" required />
+            </div>
+
+            <!-- Country -->
+            <div class="field">
+              <label>🌍 Target Country</label>
+              <select id="inp-country" required>
+                <option value="">Select country</option>
+                <option>United States</option>
+                <option>United Kingdom</option>
+                <option>India</option>
+                <option>Canada</option>
+                <option>Australia</option>
+                <option>Germany</option>
+                <option>France</option>
+                <option>Brazil</option>
+                <option>Japan</option>
+                <option>South Korea</option>
+                <option>Indonesia</option>
+                <option>Mexico</option>
+                <option>Spain</option>
+                <option>Italy</option>
+                <option>Netherlands</option>
+                <option>Turkey</option>
+                <option>Saudi Arabia</option>
+                <option>Pakistan</option>
+                <option>Bangladesh</option>
+                <option>Nigeria</option>
+                <option>Philippines</option>
+                <option>Vietnam</option>
+                <option>Egypt</option>
+                <option>Thailand</option>
+                <option>Russia</option>
+                <option>South Africa</option>
+                <option>Argentina</option>
+                <option>Colombia</option>
+                <option>UAE</option>
+                <option>Global</option>
+              </select>
+            </div>
+
+            <!-- Language -->
+            <div class="field">
+              <label>💬 Language</label>
+              <select id="inp-lang" required>
+                <option value="">Select language</option>
+                <option>English</option>
+                <option>Hindi</option>
+                <option>Spanish</option>
+                <option>French</option>
+                <option>German</option>
+                <option>Portuguese</option>
+                <option>Japanese</option>
+                <option>Korean</option>
+                <option>Arabic</option>
+                <option>Indonesian</option>
+                <option>Turkish</option>
+                <option>Italian</option>
+                <option>Dutch</option>
+                <option>Russian</option>
+                <option>Thai</option>
+                <option>Vietnamese</option>
+                <option>Bengali</option>
+                <option>Urdu</option>
+                <option>Filipino</option>
+                <option>Malay</option>
+              </select>
+            </div>
+
+            <!-- Tone -->
+            <div class="field">
+              <label>🎭 Tone</label>
+              <select id="inp-tone" required>
+                <option value="">Select tone</option>
+                <option>Professional</option>
+                <option>Casual</option>
+                <option>Energetic</option>
+                <option>Educational</option>
+                <option>Humorous</option>
+                <option>Inspirational</option>
+                <option>Dramatic</option>
+                <option>Conversational</option>
+                <option>Storytelling</option>
+                <option>Clickbait</option>
+              </select>
+            </div>
+
+
+            <!-- Submit -->
+            <button type="submit" class="btn-generate" id="btn-gen">
+              <span class="btn-label">🚀 Generate SEO</span>
+              <span class="spin"></span>
+            </button>
+
+          </form>
+
+          <!-- Error -->
+          <div class="error-banner" id="err-banner">
+            <span>⚠️</span><span id="err-text">Something went wrong.</span>
+          </div>
+
+          <!-- Skeleton -->
+          <div class="skel-wrap" id="skel">
+            <div class="skel-card">
+              <div class="skel-line sm"></div>
+              <div class="skel-line lg"></div>
+            </div>
+            <div class="skel-card">
+              <div class="skel-line sm"></div>
+              <div class="skel-line lg"></div>
+              <div class="skel-line lg"></div>
+              <div class="skel-line md"></div>
+            </div>
+            <div class="skel-card">
+              <div class="skel-line sm"></div>
+              <div class="skel-line lg"></div>
+              <div class="skel-line md"></div>
+            </div>
+            <div class="skel-card">
+              <div class="skel-line sm"></div>
+              <div class="skel-line half"></div>
+            </div>
+            <div class="skel-card">
+              <div class="skel-line sm"></div>
+              <div class="skel-line lg"></div>
+              <div class="skel-line lg"></div>
+              <div class="skel-line md"></div>
+            </div>
+            <div class="skel-card">
+              <div class="skel-line sm"></div>
+              <div class="skel-line lg"></div>
+              <div class="skel-line md"></div>
+              <div class="skel-line lg"></div>
+              <div class="skel-line half"></div>
+            </div>
+            <div class="skel-card">
+              <div class="skel-line sm"></div>
+              <div class="skel-line md"></div>
+              <div class="skel-line half"></div>
+            </div>
+          </div>
+
+          <!-- Results -->
+          <div class="results" id="results">
+            <div class="results-title"><span class="check">✓</span> Your SEO Package</div>
+
+            <!-- Title -->
+            <div class="res-block">
+              <div class="res-block-head">
+                <div class="res-label"><span class="ico">🎯</span> High CTR Title</div>
+                <button class="btn-copy" data-src="out-title">📋 Copy</button>
+              </div>
+              <div class="res-body" id="out-title"></div>
+            </div>
+
+            <!-- Description -->
+            <div class="res-block">
+              <div class="res-block-head">
+                <div class="res-label"><span class="ico">📝</span> SEO Description</div>
+                <button class="btn-copy" data-src="out-desc">📋 Copy</button>
+              </div>
+              <div class="res-body" id="out-desc"></div>
+            </div>
+
+            <!-- Tags -->
+            <div class="res-block">
+              <div class="res-block-head">
+                <div class="res-label"><span class="ico">🏷️</span> Tags (20)</div>
+                <button class="btn-copy" data-src="out-tags-raw">📋 Copy</button>
+              </div>
+              <div class="pill-wrap" id="out-tags"></div>
+              <div hidden id="out-tags-raw"></div>
+            </div>
+
+            <!-- Hashtags -->
+            <div class="res-block">
+              <div class="res-block-head">
+                <div class="res-label"><span class="ico">#️⃣</span> Hashtags (10)</div>
+                <button class="btn-copy" data-src="out-hash-raw">📋 Copy</button>
+              </div>
+              <div class="pill-wrap" id="out-hash"></div>
+              <div hidden id="out-hash-raw"></div>
+            </div>
+
+            <!-- Alt Titles -->
+            <div class="res-block">
+              <div class="res-block-head">
+                <div class="res-label"><span class="ico">💡</span> Alternative Titles (5)</div>
+                <button class="btn-copy" data-src="out-alt-raw">📋 Copy</button>
+              </div>
+              <ol class="alt-list" id="out-alt"></ol>
+              <div hidden id="out-alt-raw"></div>
+            </div>
+
+            <!-- Keyword Ideas -->
+            <div class="res-block">
+              <div class="res-block-head">
+                <div class="res-label"><span class="ico">🔍</span> Keyword Ideas (10)</div>
+                <button class="btn-copy" data-src="out-keywords-raw">📋 Copy</button>
+              </div>
+              <ol class="alt-list keyword-list" id="out-keywords"></ol>
+              <div hidden id="out-keywords-raw"></div>
+            </div>
+
+            <!-- Thumbnail Text Ideas -->
+            <div class="res-block">
+              <div class="res-block-head">
+                <div class="res-label"><span class="ico">🖼️</span> Thumbnail Text Ideas (5)</div>
+                <button class="btn-copy" data-src="out-thumbtext-raw">📋 Copy</button>
+              </div>
+              <div class="pill-wrap" id="out-thumbtext"></div>
+              <div hidden id="out-thumbtext-raw"></div>
+            </div>
+
+          </div><!-- /results -->
+
+        </div><!-- /form-wrap -->
+      </div><!-- /glass-card -->
+
+    </main>
+
+    <!-- PRICING SECTION (Paused for Testing) -->
+    <section id="pricing" class="pricing-section container" style="display: none;">
+      <div class="pricing-header">
+        <h2>Simple, Transparent Pricing</h2>
+        <p>Choose the right plan to accelerate your YouTube growth. Upgrade, downgrade, or cancel anytime.</p>
+      </div>
+      <div class="pricing-grid">
+        <!-- Free -->
+        <div class="pricing-card">
+          <div class="pricing-name">Free Plan</div>
+          <div class="pricing-price">$0<span>/month</span></div>
+          <div class="pricing-limit">5 Videos Total (Lifetime)</div>
+          <ul class="pricing-features">
+            <li>Basic SEO Generation</li>
+            <li>High CTR Titles</li>
+            <li>Optimized Descriptions</li>
+            <li>Standard Processing</li>
+          </ul>
+          <button class="btn-plan" id="btn-plan-free" disabled>Current Plan</button>
+        </div>
+        <!-- Starter -->
+        <div class="pricing-card">
+          <div class="pricing-name">Starter Plan</div>
+          <div class="pricing-price">$5<span>/month</span></div>
+          <div class="pricing-limit">5 Videos Per Day</div>
+          <ul class="pricing-features">
+            <li>Full SEO Package</li>
+            <li>Keyword Ideas</li>
+            <li>Thumbnail Text Ideas</li>
+            <li>Faster Generation</li>
+          </ul>
+          <button class="btn-plan" onclick="startCheckout('starter')">Upgrade to Starter</button>
+        </div>
+        <!-- Basic -->
+        <div class="pricing-card popular">
+          <div class="popular-badge">Most Popular</div>
+          <div class="pricing-name">Basic Plan</div>
+          <div class="pricing-price">$10<span>/month</span></div>
+          <div class="pricing-limit">20 Videos Per Day</div>
+          <ul class="pricing-features">
+            <li>Advanced SEO Strategy</li>
+            <li>Priority API Processing</li>
+            <li>Trending Hashtags</li>
+            <li>Dedicated Email Support</li>
+          </ul>
+          <button class="btn-plan" onclick="startCheckout('basic')">Upgrade to Basic</button>
+        </div>
+        <!-- Ultra -->
+        <div class="pricing-card">
+          <div class="pricing-name">Ultra Plan</div>
+          <div class="pricing-price">$20<span>/month</span></div>
+          <div class="pricing-limit">Unlimited Videos</div>
+          <ul class="pricing-features">
+            <li>No Restrictions</li>
+            <li>Fastest Processing Priority</li>
+            <li>For Agencies & Top Creators</li>
+            <li>24/7 Priority Support</li>
+          </ul>
+          <button class="btn-plan" onclick="startCheckout('ultra')">Upgrade to Ultra</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- UPGRADE MODAL -->
+    <div id="upgrade-modal" class="modal-overlay">
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeModal()">×</button>
+        <div class="modal-icon">🚀</div>
+        <div class="modal-title">Usage Limit Reached</div>
+        <div class="modal-desc" id="modal-desc">You've reached the limit of your current plan. Upgrade your plan to
+          generate more high-converting SEO content.</div>
+        <button class="btn-upgrade" style="width: 100%; padding: 14px; font-size: 15px;"
+          onclick="closeModal(); document.getElementById('pricing').scrollIntoView({behavior: 'smooth'})">View Pricing
+          Plans</button>
+      </div>
+    </div> <!-- FOOTER -->
+    <footer class="footer">
+      <div class="container">
+        © 2026 <a href="#">TubePilot AI</a> — AI-Powered SEO for YouTube Creators.
+      </div>
+    </footer>
+
+  </div><!-- /app -->
+
+  <!-- Toast area -->
+  <div class="toast-area" id="toasts"></div>
+
+  <!-- ================================================================
+     JAVASCRIPT
+     ================================================================ -->
+  <script>
+    ; (() => {
+      'use strict';
+
+      /* ================================================================
+         1. THREE.JS — IMMERSIVE 3D BACKGROUND
+         ================================================================ */
+      const boot3D = () => {
+        const canvas = document.getElementById('three-bg');
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 6;
+
+        /* ----- Floating shapes ----- */
+        const geos = [
+          new THREE.IcosahedronGeometry(0.42, 0),
+          new THREE.OctahedronGeometry(0.38, 0),
+          new THREE.TetrahedronGeometry(0.38, 0),
+          new THREE.TorusGeometry(0.32, 0.13, 8, 28),
+          new THREE.DodecahedronGeometry(0.32, 0),
+          new THREE.TorusKnotGeometry(0.25, 0.08, 48, 8, 2, 3),
+        ];
+
+        const solidMat = () => new THREE.MeshPhongMaterial({
+          color: 0x6C5CE7, emissive: 0x1a0d40,
+          shininess: 70, transparent: true, opacity: 0.3,
+        });
+        const wireMat = () => new THREE.MeshBasicMaterial({
+          color: 0x6C5CE7, transparent: true, opacity: 0.1, wireframe: true,
+        });
+
+        const group = new THREE.Group();
+        scene.add(group);
+        const shapes = [];
+
+        for (let i = 0; i < 22; i++) {
+          const geo = geos[Math.floor(Math.random() * geos.length)];
+          const mesh = new THREE.Mesh(geo, Math.random() > 0.45 ? solidMat() : wireMat());
+          mesh.position.set(
+            (Math.random() - 0.5) * 16,
+            (Math.random() - 0.5) * 11,
+            (Math.random() - 0.5) * 10 - 2
+          );
+          const s = 0.35 + Math.random() * 1.1;
+          mesh.scale.setScalar(s);
+          shapes.push({
+            mesh,
+            rx: (Math.random() - 0.5) * 0.007,
+            ry: (Math.random() - 0.5) * 0.007,
+            speed: 0.25 + Math.random() * 0.55,
+            amp: 0.25 + Math.random() * 0.5,
+            base: mesh.position.y,
+          });
+          group.add(mesh);
+        }
+
+        /* ----- Particles ----- */
+        const pCount = 900;
+        const pGeo = new THREE.BufferGeometry();
+        const pPos = new Float32Array(pCount * 3);
+        for (let i = 0; i < pCount * 3; i++) pPos[i] = (Math.random() - 0.5) * 28;
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const pMat = new THREE.PointsMaterial({
+          color: 0x00cec9, size: 0.045, transparent: true, opacity: 0.5,
+        });
+        const particles = new THREE.Points(pGeo, pMat);
+        scene.add(particles);
+
+        /* ----- Lights ----- */
+        scene.add(new THREE.AmbientLight(0x222244, 1.4));
+        const pl1 = new THREE.PointLight(0x6C5CE7, 1.3, 22);
+        pl1.position.set(4, 5, 6);
+        scene.add(pl1);
+        const pl2 = new THREE.PointLight(0x00cec9, 0.9, 22);
+        pl2.position.set(-5, -4, 4);
+        scene.add(pl2);
+
+        /* ----- Mouse parallax ----- */
+        let mx = 0, my = 0;
+        document.addEventListener('mousemove', e => {
+          mx = (e.clientX / window.innerWidth - 0.5) * 2;
+          my = (e.clientY / window.innerHeight - 0.5) * 2;
+        }, { passive: true });
+
+        /* ----- Resize ----- */
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        }, { passive: true });
+
+        /* ----- Loop ----- */
+        const clock = new THREE.Clock();
+        const loop = () => {
+          requestAnimationFrame(loop);
+          const t = clock.getElapsedTime();
+
+          // Smooth parallax
+          group.rotation.y += (mx * 0.1 - group.rotation.y) * 0.025;
+          group.rotation.x += (-my * 0.06 - group.rotation.x) * 0.025;
+
+          // Float
+          for (const s of shapes) {
+            s.mesh.rotation.x += s.rx;
+            s.mesh.rotation.y += s.ry;
+            s.mesh.position.y = s.base + Math.sin(t * s.speed) * s.amp;
+          }
+
+          // Particles subtle rotation
+          particles.rotation.y = t * 0.018;
+          particles.rotation.x = t * 0.009;
+
+          renderer.render(scene, camera);
+        };
+        loop();
+      };
+
+      /* ================================================================
+         2. TOAST NOTIFICATION
+         ================================================================ */
+      const toast = (msg, type = 'ok') => {
+        const area = document.getElementById('toasts');
+        const el = document.createElement('div');
+        el.className = `toast-msg ${type}`;
+        el.innerHTML = `<span>${type === 'ok' ? '✅' : '❌'}</span><span>${msg}</span>`;
+        area.appendChild(el);
+        setTimeout(() => {
+          el.style.animation = 'toastOut 0.3s var(--ease) forwards';
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      };
+
+      /* ================================================================
+         3. TYPING ANIMATION
+         ================================================================ */
+      const typeWriter = (el, text, speed = 14) =>
+        new Promise(resolve => {
+          el.textContent = '';
+          let i = 0;
+          const tick = setInterval(() => {
+            el.textContent += text[i++];
+            if (i >= text.length) { clearInterval(tick); resolve(); }
+          }, speed);
+        });
+
+      /* ================================================================
+         4. RENDER RESULTS
+         ================================================================ */
+      const showResults = async (data) => {
+        const skel = document.getElementById('skel');
+        const res = document.getElementById('results');
+
+        skel.classList.remove('show');
+        res.classList.add('show');
+        res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        // Title
+        await typeWriter(document.getElementById('out-title'), data.title || 'No title generated.', 20);
+
+        // Description
+        await typeWriter(document.getElementById('out-desc'), data.description || 'No description generated.', 6);
+
+        // Tags
+        const tagsWrap = document.getElementById('out-tags');
+        const tagsRaw = document.getElementById('out-tags-raw');
+        const tags = data.tags || [];
+        tagsWrap.innerHTML = '';
+        tagsRaw.textContent = tags.join(', ');
+        for (let i = 0; i < tags.length; i++) {
+          await new Promise(r => setTimeout(r, 50));
+          const pill = document.createElement('span');
+          pill.className = 'pill tag';
+          pill.textContent = tags[i];
+          pill.style.animation = 'fadeUp 0.3s var(--ease) both';
+          tagsWrap.appendChild(pill);
+        }
+
+        // Hashtags
+        const hashWrap = document.getElementById('out-hash');
+        const hashRaw = document.getElementById('out-hash-raw');
+        const hashtags = data.hashtags || [];
+        hashWrap.innerHTML = '';
+        hashRaw.textContent = hashtags.join(' ');
+        for (let i = 0; i < hashtags.length; i++) {
+          await new Promise(r => setTimeout(r, 60));
+          const pill = document.createElement('span');
+          pill.className = 'pill hash';
+          pill.textContent = hashtags[i];
+          pill.style.animation = 'fadeUp 0.3s var(--ease) both';
+          hashWrap.appendChild(pill);
+        }
+
+        // Alt titles
+        const altList = document.getElementById('out-alt');
+        const altRaw = document.getElementById('out-alt-raw');
+        const alts = data.alternativeTitles || [];
+        altList.innerHTML = '';
+        altRaw.textContent = alts.join('\n');
+        for (let i = 0; i < alts.length; i++) {
+          await new Promise(r => setTimeout(r, 100));
+          const li = document.createElement('li');
+          li.textContent = alts[i];
+          li.style.animation = 'fadeUp 0.35s var(--ease) both';
+          altList.appendChild(li);
+        }
+
+        // Keyword Ideas
+        const kwList = document.getElementById('out-keywords');
+        const kwRaw = document.getElementById('out-keywords-raw');
+        const keywords = data.keywordIdeas || [];
+        kwList.innerHTML = '';
+        kwRaw.textContent = keywords.join('\n');
+        for (let i = 0; i < keywords.length; i++) {
+          await new Promise(r => setTimeout(r, 70));
+          const li = document.createElement('li');
+          li.textContent = keywords[i];
+          li.style.animation = 'fadeUp 0.3s var(--ease) both';
+          kwList.appendChild(li);
+        }
+
+        // Thumbnail Text Ideas
+        const thumbWrap = document.getElementById('out-thumbtext');
+        const thumbRaw = document.getElementById('out-thumbtext-raw');
+        const thumbs = data.thumbnailTextIdeas || [];
+        thumbWrap.innerHTML = '';
+        thumbRaw.textContent = thumbs.join('\n');
+        for (let i = 0; i < thumbs.length; i++) {
+          await new Promise(r => setTimeout(r, 80));
+          const pill = document.createElement('span');
+          pill.className = 'pill thumb';
+          pill.textContent = thumbs[i];
+          pill.style.animation = 'fadeUp 0.3s var(--ease) both';
+          thumbWrap.appendChild(pill);
+        }
+      };
+
+      /* ================================================================
+         5. COPY BUTTONS
+         ================================================================ */
+      const initCopy = () => {
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('.btn-copy');
+          if (!btn) return;
+          const srcId = btn.dataset.src;
+          const el = document.getElementById(srcId);
+          if (!el) return;
+          const text = (el.innerText || el.textContent).trim();
+          if (!text) return;
+          navigator.clipboard.writeText(text).then(() => {
+            btn.classList.add('copied');
+            btn.innerHTML = '✅ Copied!';
+            toast('Copied to clipboard!');
+            setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = '📋 Copy'; }, 2200);
+          }).catch(() => toast('Copy failed.', 'err'));
+        });
+      };
+
+      /* ================================================================
+         6. SUBSCRIPTION & USAGE LOGIC (Local Storage + Backend Enforced)
+         ================================================================ */
+      const PLAN_LIMITS = { free: 5, starter: 5, basic: 20, ultra: Infinity };
+
+      function getUserState() {
+        const defaultState = {
+          user_id: 'usr_' + Math.random().toString(36).substr(2, 9),
+          plan_type: 'free',
+          videos_used_today: 0,
+          videos_used_total: 0,
+          last_reset_date: new Date().toDateString()
+        };
+        const st = localStorage.getItem('ytseo_user_state');
+        if (!st) {
+          localStorage.setItem('ytseo_user_state', JSON.stringify(defaultState));
+          return defaultState;
+        }
+
+        let state = JSON.parse(st);
+
+        // Check Daily Reset (Midnight Local Time)
+        const today = new Date().toDateString();
+        if (state.last_reset_date !== today) {
+          state.videos_used_today = 0;
+          state.last_reset_date = today;
+          localStorage.setItem('ytseo_user_state', JSON.stringify(state));
+        }
+        return state;
+      }
+
+      function saveUserState(state) {
+        localStorage.setItem('ytseo_user_state', JSON.stringify(state));
+        updateWidget();
+      }
+
+      function showUpgradeModal() {
+        document.getElementById('upgrade-modal').classList.add('active');
+      }
+
+      window.closeModal = function () {
+        document.getElementById('upgrade-modal').classList.remove('active');
+      }
+
+      window.startCheckout = function (plan) {
+        // Mock Stripe Checkout 
+        const state = getUserState();
+        state.plan_type = plan;
+        state.videos_used_today = 0; // bonus reset on upgrade
+        saveUserState(state);
+        toast(`Successfully upgraded to ${plan.toUpperCase()} plan! 🎉`);
+
+        document.querySelectorAll('.btn-plan').forEach(b => {
+          b.textContent = 'Upgrade';
+          b.disabled = false;
+        });
+        const currentBtn = document.querySelector(`.pricing-card:nth-child(${plan === 'starter' ? 2 : plan === 'basic' ? 3 : 4}) .btn-plan`);
+        if (currentBtn) {
+          currentBtn.textContent = 'Current Plan';
+          currentBtn.disabled = true;
+        }
+
+        if (plan !== 'free') {
+          document.getElementById('btn-plan-free').textContent = 'Downgrade';
+          document.getElementById('btn-plan-free').disabled = false;
+        }
+      }
+
+      function updateWidget() {
+        const state = getUserState();
+        const plan = state.plan_type;
+        const limit = PLAN_LIMITS[plan];
+
+        const badge = document.getElementById('widget-plan');
+        const text = document.getElementById('widget-text');
+        const fill = document.getElementById('widget-fill');
+
+        badge.textContent = plan === 'ultra' ? 'Ultra' : plan === 'basic' ? 'Basic' : plan === 'starter' ? 'Starter' : 'Free';
+
+        if (plan === 'ultra') {
+          text.textContent = 'Unlimited';
+          fill.style.width = '100%';
+        } else if (plan === 'free') {
+          text.textContent = `${state.videos_used_total}/${limit} Total`;
+          fill.style.width = `${(state.videos_used_total / limit) * 100}%`;
+        } else {
+          text.textContent = `${state.videos_used_today}/${limit} Today`;
+          fill.style.width = `${(state.videos_used_today / limit) * 100}%`;
+        }
+      }
+
+      async function generateSEO(topic, country, language, tone) {
+        const state = getUserState();
+        const limit = PLAN_LIMITS[state.plan_type];
+
+        // Client-side quick check (Paused for testing phase)
+        if (state.plan_type === 'free' && state.videos_used_total >= limit) {
+          // showUpgradeModal();
+          // throw new Error('LIMIT_REACHED');
+          console.warn('Free Limit reached, but bypassed for testing.');
+        }
+        if (state.plan_type !== 'free' && state.plan_type !== 'ultra' && state.videos_used_today >= limit) {
+          // showUpgradeModal();
+          // throw new Error('LIMIT_REACHED');
+          console.warn('Daily Limit reached, but bypassed for testing.');
+        }
+
+        // Call our secure Backend Route
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic, country, language, tone,
+            plan_type: state.plan_type,
+            videos_used_today: state.videos_used_today,
+            videos_used_total: state.videos_used_total,
+            fallback_api_key: typeof GEMINI_API_KEY !== 'undefined' ? GEMINI_API_KEY : '' // for local dev without .env
+          })
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          if (response.status === 403 && errData.code === 'LIMIT_REACHED') {
+            showUpgradeModal();
+            throw new Error('LIMIT_REACHED');
+          }
+          throw new Error(errData?.error || `Server Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Update Usage
+        state.videos_used_total += 1;
+        state.videos_used_today += 1;
+        saveUserState(state);
+
+        return data;
+      }
+
+      const initForm = () => {
+        const form = document.getElementById('seo-form');
+        const btn = document.getElementById('btn-gen');
+        const skel = document.getElementById('skel');
+        const res = document.getElementById('results');
+        const errBanner = document.getElementById('err-banner');
+        const errText = document.getElementById('err-text');
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+
+          const topic = document.getElementById('inp-topic').value.trim();
+          const country = document.getElementById('inp-country').value;
+          const language = document.getElementById('inp-lang').value;
+          const tone = document.getElementById('inp-tone').value;
+
+          if (!topic || !country || !language || !tone) {
+            toast('Please fill in all fields.', 'err');
+            return;
+          }
+
+          if (!GEMINI_API_KEY || GEMINI_API_KEY === 'YOUR_GEMINI_API_KEY_HERE') {
+            toast('API key not set! Edit config.js file.', 'err');
+            return;
+          }
+
+          // Loading state
+          btn.classList.add('is-loading');
+          btn.disabled = true;
+          errBanner.classList.remove('show');
+          res.classList.remove('show');
+          skel.classList.add('show');
+          skel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+          try {
+            const data = await generateSEO(topic, country, language, tone);
+            await showResults(data);
+            toast('SEO content generated successfully!');
+          } catch (err) {
+            skel.classList.remove('show');
+            if (err.message === 'LIMIT_REACHED') {
+              errText.textContent = 'Quota reached. Please upgrade your plan.';
+            } else {
+              errText.textContent = err.message || 'Something went wrong. Please try again.';
+              errBanner.classList.add('show');
+              toast('Generation failed.', 'err');
+            }
+          } finally {
+            btn.classList.remove('is-loading');
+            btn.disabled = false;
+          }
+        });
+      };
+
+      /* ================================================================
+         7. BOOT
+         ================================================================ */
+      document.addEventListener('DOMContentLoaded', () => {
+        boot3D();
+        updateWidget();
+        initForm();
+        initCopy();
+      });
+
+    })();
+  </script>
+
+</body>
+
+</html>
